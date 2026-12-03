@@ -65,7 +65,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <section class="step" data-s="regions"><div class="card">
 <h2>What a geographer sees</h2>
 <p>Here is every site, active or planned, again. We drew <b>19 circles by eye</b> around the obvious metro agglomerations. Sites inside belong to a region; the rest are left out and shown in grey.</p>
-<p class="k">These circles are an approximate, placeholder hand-drawing. Redraw them in <code>build_data.py</code> (REGIONS) if your group draws them differently.</p></div></section>
+<p class="k">These circles are an approximate, placeholder hand-drawing.</p></div></section>
 
 <section class="step" data-s="kmeans"><div class="card">
 <h2>What K-means sees</h2>
@@ -114,7 +114,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
 <section class="step" data-s="end"><div class="card" style="width:min(500px,92vw)">
 <h2>What to take from this</h2>
-<p>The map you get depends on the boundary you draw. Hand-drawn regions, K-means and DBSCAN include different sites and describe different &ldquo;host communities.&rdquo; Only the map that shows its noise admits what it left out.</p>
+<p>"The map you get depends on the boundary you draw." Hand-drawn regions, K-means and DBSCAN include different sites and describe different &ldquo;host communities.&rdquo; Only the map that shows its noise admits what it left out.</p>
 <p class="k">Method and limits</p>
 <p style="font-size:15px">Data: Aterio data center database (7,234 sites; 2,033 active), ACS 2024 5-year tract tables DP02, DP03 and DP05, Census cartographic boundaries 2025. Capacity is Aterio&rsquo;s selected MW, with the median used where missing. Fuel is that of the nearest matched plant. Clustering uses great-circle distance. Noise zones are fixed distances scaled by capacity, not a measured acoustic model. Tract demographics are medians, so they say nothing about individuals. All code is in build_data.py.</p></div></section>
 </main>
