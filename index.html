@@ -3,183 +3,322 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drawing the data center: how a boundary changes who lives next door</title>
+<title>Mapping data centers: how a boundary changes who lives next door</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#0f1b2a;--mut:#5a6775;--paper:#fff;--line:#d5dce3;--acc:#b3175a;--blue:#0b5f93;
+:root{--ink:#0f1b2a;--mut:#5a6775;--paper:#fff;--bg:#f3f6f8;--line:#d5dce3;--acc:#b3175a;--blue:#0b5f93;
 --ui:"Archivo",system-ui,sans-serif;--serif:"Newsreader",Georgia,serif}
-@media (prefers-color-scheme:dark){:root{--ink:#e8edf2;--mut:#a3afbb;--paper:#17212c;--line:#2c3a49;--acc:#ff6fa6;--blue:#6bb8ea}}
-*{box-sizing:border-box}html,body{margin:0}
-body{font:18px/1.55 var(--serif);color:var(--ink);background:#dfe5ea}
-#map{position:fixed;inset:0}
-#story{position:relative;z-index:2;pointer-events:none}
-.step{min-height:100vh;display:flex;align-items:center;padding:0 4vw}
-.step.tall{min-height:320vh;align-items:flex-start}
-.card{pointer-events:auto;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:20px 24px;width:min(420px,92vw);box-shadow:0 8px 30px rgba(15,27,42,.18)}
-.tall .card{position:sticky;top:12vh}
-.card h2{font:800 26px/1.15 var(--ui);margin:0 0 .5em;letter-spacing:-.01em}
-.card h1{font:800 38px/1.08 var(--ui);margin:0 0 .4em;letter-spacing:-.02em}
-.card p{margin:.6em 0}.card .k{font:600 13px/1.3 var(--ui);color:var(--mut);margin-top:.9em}
-.card b{font-weight:600}.hero{width:min(560px,92vw);padding:28px 30px}
-.btns{display:flex;flex-wrap:wrap;gap:6px;margin:.7em 0 .2em}
-.btns button{font:600 13px var(--ui);padding:6px 10px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:4px;cursor:pointer}
+@media (prefers-color-scheme:dark){:root{--ink:#e8edf2;--mut:#a3afbb;--paper:#17212c;--bg:#0f1820;--line:#2c3a49;--acc:#ff6fa6;--blue:#6bb8ea}}
+*{box-sizing:border-box}html,body{margin:0}html{scroll-behavior:smooth}
+body{font:18px/1.6 var(--serif);color:var(--ink);background:var(--bg)}
+a{color:var(--blue)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+header.top{background:var(--paper);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding-top:12px;padding-bottom:12px}
+header.top b{font:800 18px var(--ui)}
+nav a{font:600 14px var(--ui);margin-left:16px;text-decoration:none;color:var(--ink)}nav a:hover{color:var(--blue)}
+.intro{padding:34px 20px 22px}
+.intro h1{font:800 clamp(32px,5vw,50px)/1.05 var(--ui);letter-spacing:-.02em;margin:0 0 .3em}
+.intro .sub{font:600 20px/1.35 var(--ui);color:var(--mut);margin:0 0 1em}
+.intro p{max-width:820px;margin:.6em 0}
+h2{font:800 26px/1.15 var(--ui);letter-spacing:-.01em;margin:0 0 .5em}
+.k{font:600 13px/1.4 var(--ui);color:var(--mut)}
+#viewer{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 20px;max-width:1100px;margin:0 auto}
+#tabs button{flex:none;font:600 13px var(--ui);padding:8px 12px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;cursor:pointer;white-space:nowrap}
+#tabs button[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#mapwrap{position:relative;height:min(68vh,640px);min-height:380px}
+#map{position:absolute;inset:0}
+#legend{position:absolute;z-index:3;left:10px;bottom:26px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:12px/1.5 var(--ui);max-width:230px}
+#legend:empty{display:none}.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.ramp{height:10px;border-radius:2px;margin:4px 0}
+#basemap{position:absolute;z-index:3;left:10px;top:10px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:600 12px var(--ui);display:flex;align-items:center;gap:6px}
+#basemap select{font:600 12px var(--ui);padding:3px 4px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+.maplibregl-popup-content{font:13px/1.45 var(--ui);color:#0f1b2a;max-width:270px}
+#panels{max-width:1100px;margin:0 auto;padding:22px 20px 10px}
+.panel{display:none;max-width:860px}.panel.on{display:block}
+.panel p{margin:.6em 0}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:.7em 0 .3em}
+.btns button,.pager button{font:600 13px var(--ui);padding:7px 11px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:4px;cursor:pointer}
 .btns button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.row{display:grid;grid-template-columns:104px 1fr 62px;gap:8px;align-items:center;font:13px var(--ui);margin:5px 0}
+.lab{font:600 13px var(--ui);color:var(--mut);margin-top:.9em}
+.pager{display:flex;justify-content:space-between;max-width:860px;margin:18px 0 8px}
+.pager button:disabled{opacity:.35;cursor:default}
+.row{display:grid;grid-template-columns:130px 1fr 70px;gap:8px;align-items:center;font:13px var(--ui);margin:5px 0}
 .bar{position:relative;height:14px;background:rgba(127,140,155,.18);border-radius:2px}
 .bar i{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:2px}
 .bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--acc)}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.big{font:800 40px/1 var(--ui);color:var(--acc)}.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:.8em 0}
+.big{font:800 38px/1 var(--ui);color:var(--acc)}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:.8em 0}
 .stats div{font:13px/1.3 var(--ui);color:var(--mut)}
-#legend{position:fixed;z-index:3;right:12px;bottom:28px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:12px/1.5 var(--ui);max-width:230px}
-#legend:empty{display:none}.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-.ramp{height:10px;border-radius:2px;margin:4px 0}
-.maplibregl-popup-content{font:13px/1.45 var(--ui);color:#0f1b2a;max-width:260px}
-@media (max-width:700px){.step{align-items:flex-end;padding-bottom:6vh}.card{padding:14px 16px;font-size:16px}.card h1{font-size:30px}#legend{display:none}}
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.def{background:var(--bg);border-left:4px solid var(--blue);padding:10px 14px;border-radius:0 6px 6px 0;font-size:16px}
+#noiseVideo{margin:.8em 0;max-width:640px}#noiseVideo iframe,#noiseVideo video{width:100%;aspect-ratio:16/9;border:0;border-radius:6px;background:#000}
+section.block{padding:34px 0;border-top:1px solid var(--line)}
+section.block .wrap>p{max-width:860px}
+table{border-collapse:collapse;width:100%;font:14px var(--ui);margin:.8em 0}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut);font-size:12px}
+tbody tr[data-c]{cursor:pointer}tbody tr[data-c]:hover{background:var(--bg)}
+tr.us td{font-weight:600;color:var(--acc)}
+.tw{overflow-x:auto}
+.mini{display:inline-block;height:8px;background:var(--blue);border-radius:2px;vertical-align:middle;margin-right:6px}
+dl.m dt{font:800 17px var(--ui);margin-top:1.1em}dl.m dd{margin:.25em 0 0;max-width:860px}
+footer{padding:26px 0 40px;font-size:15px;color:var(--mut)}
+@media (max-width:700px){body{font-size:17px}#mapwrap{height:56vh}.row{grid-template-columns:100px 1fr 60px}#legend{max-width:170px;font-size:11px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<div id="map" role="img" aria-label="Interactive map of U.S. data centers"></div>
-<div id="legend" aria-live="polite"></div>
-<main id="story">
+<header class="top"><div class="wrap"><b>Mapping data centers</b>
+<nav aria-label="Page sections"><a href="#viewer">Map</a><a href="#counties">Top counties</a><a href="#why">Why these choices</a><a href="#method">Method</a><a href="#data">Data and limits</a></nav></div></header>
 
-<section class="step" data-s="hero"><div class="card hero">
-<h1>Drawing the data center</h1>
-<p>Every dot is one U.S. data center site, active or still on paper: <b id="nAll"></b> in the dataset_hold database. There are no regions in this data yet.</p>
-<p>Over the next maps we add regions in three different ways, size the sites by power capacity, and ask who lives next to them. Watch how much the answer depends on the lines we draw.</p>
-<p class="k">Scroll to begin.</p></div></section>
+<section class="wrap intro">
+<h1>Mapping data centers</h1>
+<p class="sub">How the way we draw a boundary changes who we say lives next door</p>
+<p>Data centers are spreading across the United States, and they bring noise, traffic, heavy power demand and emissions to the places that host them. Who ends up living near them is an <b>environmental justice</b> question: whether the burdens of infrastructure fall more heavily on some communities, for example by race or income, than on others.</p>
+<p>Earlier studies disagree about who lives near data centers, and part of the reason may be how each study draws its boundaries. This page maps <b id="nAll"></b> U.S. data centers three different ways and shows how each choice changes the answer. Pick a view in the tabs, read the explanation underneath, and click anything on the map.</p>
+</section>
 
-<section class="step" data-s="active"><div class="card">
-<h2>The ones switched on</h2>
-<p>Only the <b id="nAct"></b> active sites are shown. Symbol size is power capacity in megawatts, and colour is the main fuel of the nearest power plant matched to the site by dataset_hold. Click any symbol for details.</p>
-<p>Most are small. The median active site is about 18 MW, but the largest reach 430 MW. Gas is the nearest-plant fuel for nearly half of them, and solar comes second.</p>
-<p class="k">Fuel is that of the closest matched plant, not a confirmed supply contract.</p></div></section>
+<section id="viewer" aria-label="Interactive map">
+<div id="tabs" role="tablist" aria-label="Map views"></div>
+<div id="mapwrap">
+  <div id="map" role="img" aria-label="Interactive map of U.S. data centers"></div>
+  <div id="basemap"><label for="baseSel">Background</label><select id="baseSel"><option value="light">Light map</option><option value="osm">Street map (OpenStreetMap)</option><option value="sat">Satellite</option></select></div>
+  <div id="legend" aria-live="polite"></div>
+</div>
+<div id="panels">
 
-<section class="step" data-s="nova"><div class="card">
-<h2>One valley, hundreds of sites</h2>
-<p>Zoom in on Northern Virginia and the symbols pile up. Any boundary drawn here will contain far more sites than a similar-sized area anywhere else in the country.</p></div></section>
+<div class="panel" data-s="sites">
+<h2>Sites: size and fuel</h2>
+<p>Each dot is one data center. Symbol size shows its power capacity in megawatts (MW), and colour shows the main fuel of the nearest power plant matched to the site. Click a symbol for details.</p>
+<p id="actText"></p>
+<p class="def"><b>Why this way:</b> symbol <i>area</i> is proportional to capacity (the radius grows with its square root), because people judge area, not radius. A site ten times bigger looks ten times bigger rather than a hundred times. Sizes are capped so the few giant sites do not cover their neighbours.</p>
+<p class="k"><span id="capNote"></span> Fuel is that of the closest matched plant, not a confirmed supply contract. Symbols are capped in size for the very largest sites.</p>
+</div>
 
-<section class="step" data-s="regions"><div class="card">
-<h2>What a geographer sees</h2>
-<p>Here is every site, active or planned, again. We drew <b>19 circles by eye</b> around the obvious metro agglomerations. Sites inside belong to a region; the rest are left out and shown in grey.</p>
-<p class="k">These circles are an approximate, placeholder hand-drawing.</p></div></section>
+<div class="panel" data-s="alley">
+<h2>Data Center Alley</h2>
+<p>In Northern Virginia, along the <a href="https://en.wikipedia.org/wiki/Dulles_Technology_Corridor" target="_blank" rel="noopener">Dulles Technology Corridor</a>, data centers are packed so tightly that the area is known as Data Center Alley. Any boundary drawn here will contain far more sites than a similar-sized area almost anywhere else, so where the line goes matters a lot. Zoom in and click sites to compare their size and fuel.</p>
+</div>
 
-<section class="step" data-s="kmeans"><div class="card">
-<h2>What K-means sees</h2>
-<p>K-means has to put every point in one of <b>25</b> compact groups. Nothing is left out, so even a lone site in rural Montana gets a region.</p>
-<p>It asks: how can I divide these points into k tidy groups? It cannot say &ldquo;this doesn&rsquo;t fit.&rdquo;</p></div></section>
+<div class="panel" data-s="regions">
+<h2>Hand-drawn regions: what a geographer would do</h2>
+<p>&ldquo;Geographer&rdquo; is our name for the manual approach. A person looks at the map and draws a boundary by eye around each area where data centers bunch up. We drew <b id="nReg"></b> circles, 40 to 70 km wide, around metros such as Northern Virginia, Dallas&ndash;Fort Worth, Phoenix and Silicon Valley.</p>
+<p>A site inside a circle belongs to that region (coloured). A site outside every circle is left out (grey). <b id="regIn"></b> sites fall inside and <b id="regOut"></b> are left out.</p>
+<p class="def"><b>Why these numbers:</b> the circles are 40 to 70 km wide. We used the larger size (70 km) for very large, spread-out metros such as Dallas, Chicago and New York, and the smaller size (40 km) for compact ones, so each circle roughly matches how far that metro&rsquo;s data centers actually extend. There is no correct answer. Another analyst would draw different circles, and that is the point.</p>
+</div>
 
-<section class="step" data-s="dbscan"><div class="card">
-<h2>What DBSCAN sees</h2>
-<p>DBSCAN asks where the density is high enough to count. Here it uses 8 km and 10 sites, and finds <b id="dbN"></b> clusters. The <b id="dbNoise"></b> grey dots are noise, sites it refuses to place anywhere.</p>
-<p>It is allowed to say &ldquo;this does not fit.&rdquo;</p></div></section>
+<div class="panel" data-s="kmeans">
+<h2>K-means: every site gets a group</h2>
+<p>K-means is an automatic method that splits all sites into a fixed number of groups. Every site is assigned to one, so nothing is left out: even a lone site in rural Montana gets a region.</p>
+<dl class="m"><dt>How we ran it</dt>
+<dd>Input: site location only (latitude and longitude, converted to 3-D points on a globe so distances are fair). Capacity, fuel and demographics are not used.<br>
+Number of groups K = <b id="kK"></b>. This is our choice, not a computed answer: it is a little more than our hand-drawn regions so the two are comparable, plus extra for rural sites.<br>
+It starts from random points, so we ran it 10 times and kept the best, with a fixed random seed so the map is the same every time.</dd>
+<dt>Why this number</dt><dd>K-means cannot discover how many groups there are, so we have to tell it. We chose <span id="kK2"></span>, a little more than our 19 hand-drawn regions so the two maps are comparable in size, with some extra because K-means must also give every isolated rural site a group. It is a judgment call, not the result of a statistical test. Try 10 or 50 and the map changes, which is part of our argument.<br>
+Why location only: so the groups reflect where sites are, not who lives near them. Why a globe: a degree of longitude is shorter in Minnesota than in Texas, so raw latitude and longitude would distort distances.</dd></dl>
+</div>
 
-<section class="step tall" data-s="instab"><div class="card">
-<h2>Same data, three different maps</h2>
-<p>Keep scrolling. Only one number changes: how close two sites must be to count as neighbours.</p>
+<div class="panel" data-s="dbscan">
+<h2>DBSCAN: only crowded places count</h2>
+<p>DBSCAN looks for places where sites are crowded together. A site with enough close neighbours starts a cluster, and clusters grow through chains of neighbours. Sites that are not crowded are labelled <b>noise</b> and are not placed in any region (grey).</p>
+<dl class="m"><dt>How we ran it</dt>
+<dd>Input: site location only, measured as great-circle distance on the globe.<br>
+Neighbour distance <b id="dbEps"></b> km and a minimum of <b id="dbMin"></b> sites to form a cluster. It finds <b id="dbN"></b> clusters and leaves <b id="dbNoise"></b> sites as noise. Blue is clustered, grey is noise.<br>
+</dd>
+<dt>Why these numbers</dt><dd>We tested a range of values on our data and picked the middle one. 8 km is about the width of a metro suburb, so a cluster such as Ashburn, Virginia counts as one group. A minimum of 10 sites means a pair or trio of nearby sites is not a cluster. It takes enough sites to look like a real data center market. This is a sensible setting, not a proven best one. The next tab shows why.</dd></dl>
+</div>
+
+<div class="panel" data-s="instab">
+<h2>Parameter test: same data, three different maps</h2>
+<p>Only one number changes here: how close two sites must be to count as neighbours. Click the three settings.</p>
+<div class="btns" id="dbBtns" role="group" aria-label="DBSCAN neighbour distance"></div>
 <div class="stats" id="instab"></div>
-<p>With a tiny radius most sites become noise. With a huge one the country collapses into a few mega-clusters. Reasonable-looking settings can disagree a lot. Kopczewska (2025) reports similarity between DBSCAN runs of only about 0.44 to 0.67 under moderate parameter changes.</p></div></section>
+<p>With a tiny distance most sites become noise. With a huge one the whole country collapses into a few mega-clusters. Reasonable-looking settings disagree a lot. Kopczewska (2025) reports similarity between DBSCAN runs of only about 0.44 to 0.67 under moderate parameter changes.</p>
+</div>
 
-<section class="step" data-s="demo"><div class="card" style="width:min(470px,92vw)">
-<h2>Who lives in the &ldquo;host&rdquo; tracts?</h2>
-<p>For each way of drawing regions, we take the census tracts that contain the sites it includes and compute their median. The pink tick is the U.S. median tract.</p>
-<div class="btns" id="metricBtns" role="group" aria-label="Demographic variable"></div>
-<div id="bars"></div>
-<p class="k">Medians of unique host tracts, ACS 2024 5-year. Rows with &ldquo;outside&rdquo; are tracts of sites the method left out.</p>
-<p id="demoNote"></p></div></section>
-
-<section class="step" data-s="carto"><div class="card">
-<h2>Tracts resized by capacity</h2>
-<p>Each circle is one census tract that hosts an active data center. Its area is the total capacity in the tract, and circles are nudged apart so they don&rsquo;t overlap. It is a Dorling cartogram: position is only approximate.</p>
+<div class="panel" data-s="carto">
+<h2>Capacity by census tract</h2>
+<p>Now we switch from points to places. Each circle is one census tract (a small neighbourhood-sized area) that hosts a data center. Its area is the total capacity in the tract, and circles are nudged apart so they do not overlap. This is a Dorling cartogram, so position is only approximate. Recolour the circles to see who lives in these tracts.</p>
 <div class="btns" id="cartoBtns" role="group" aria-label="Colour circles by"></div>
-<p class="k">Click a circle for the tract&rsquo;s MW, site count and demographics.</p></div></section>
+<p class="def"><b>Why this way:</b> a normal map makes big, empty rural tracts look important and hides small crowded urban ones. Sizing each tract by capacity puts the weight where the power demand is. Census tracts are used because they are the smallest area with reliable demographic data (about 4,000 residents each).</p>
+<p class="k">Click a circle for the tract&rsquo;s MW, site count and demographics. Sites with no recorded capacity count at the median, so the biggest tracts are partly an estimate.</p>
+</div>
 
-<section class="step" data-s="buf1"><div class="card">
-<h2>Drawing the noise zones</h2>
-<p>Around every active site we draw three zones: the inner <b>400 ft</b>, a middle ring, and an outer ring that grows with capacity from <b>0.25 mile</b> for small sites to <b>1 mile</b> for the biggest. The tracts underneath are coloured by share of non-white residents.</p>
-<div class="btns" id="zoneBtns" role="group" aria-label="Zones shown"></div></div></section>
+<div class="panel" data-s="demo">
+<h2>Who lives in the &ldquo;host&rdquo; tracts?</h2>
+<p>For each way of drawing regions, we take the census tracts that contain the sites it includes and compute their median. The pink tick is the median U.S. tract.</p>
+<div class="btns" id="metricBtns" role="group" aria-label="Demographic variable"></div>
+<div id="bars" style="max-width:640px"></div>
+<p id="demoNote"></p>
+<p class="def"><b>Why medians and tracts:</b> a few very rich or very poor tracts would drag an average around, so we use the median of each group of host tracts, with each tract counted once. We compare with the median U.S. tract so the comparison is like for like.</p>
+<p class="k">Medians of unique host tracts, ACS 2024 5-year. Rows marked &ldquo;outside&rdquo; are tracts of sites the method left out.</p>
+</div>
 
-<section class="step" data-s="buf2"><div class="card">
-<h2>Dallas&ndash;Fort Worth</h2>
-<p>Same zones in a different metro. Sites sit in very different neighbourhoods, from industrial corridors to subdivisions.</p></div></section>
+<div class="panel" data-s="noise">
+<h2>Noise zones</h2>
+<p>Around every site we draw three zones: the inner <b>400 ft</b>, a middle ring, and an outer ring that grows with capacity from <b>0.25 mile</b> for small sites to <b>1 mile</b> for the biggest. Tracts underneath are coloured by share of non-white residents.</p>
+<div id="noiseVideo" hidden></div>
+<div class="lab">Zones shown</div><div class="btns" id="zoneBtns" role="group" aria-label="Zones shown"></div>
+<div class="lab">Zoom to</div><div class="btns" id="cityBtns" role="group" aria-label="Zoom to"></div>
+<p class="def"><b>Why these distances:</b> 400 ft is a close-in zone around the building. The outer ring runs from a quarter mile for small sites to a mile for the largest, growing with the square root of capacity, so the <i>area</i> covered grows in step with capacity and a huge campus does not get an absurdly large zone. These are screening distances that we chose to make the question visible. They are not from a regulation or a noise measurement.</p>
+<p class="k">Tip: change the background above to Street map or Satellite to see whether a zone covers homes or open land.</p>
+</div>
 
-<section class="step" data-s="expo"><div class="card" style="width:min(470px,92vw)">
+<div class="panel" data-s="expo">
 <h2>Who is inside the zones?</h2>
 <div class="stats" id="expoStats"></div>
 <p id="expoText"></p>
-<p class="k">Screening estimate: circles are not a sound model, and people are assumed evenly spread within each tract.</p></div></section>
+<p class="def"><b>Environmental justice</b> asks whether some groups carry a bigger share of environmental burdens than others. These numbers compare people inside the zones with the national average.</p>
+<p class="k">Screening estimate: circles are not a sound model of noise, and people are assumed evenly spread within each tract.</p>
+</div>
 
-<section class="step" data-s="end"><div class="card" style="width:min(500px,92vw)">
-<h2>What to take from this</h2>
-<p>"The map you get depends on the boundary you draw." Hand-drawn regions, K-means and DBSCAN include different sites and describe different &ldquo;host communities.&rdquo; Only the map that shows its noise admits what it left out.</p>
-<p class="k">Method and limits</p>
-<p style="font-size:15px">Data: dataset_hold data center database (7,234 sites; 2,033 active), ACS 2024 5-year tract tables DP02, DP03 and DP05, Census cartographic boundaries 2025. Capacity is dataset_hold&rsquo;s selected MW, with the median used where missing. Fuel is that of the nearest matched plant. Clustering uses great-circle distance. Noise zones are fixed distances scaled by capacity, not a measured acoustic model. Tract demographics are medians, so they say nothing about individuals. All code is in build_data.py.</p></div></section>
-</main>
+<div class="pager"><button id="prev">&larr; Previous</button><span class="k" id="pos"></span><button id="next">Next &rarr;</button></div>
+</div>
+</section>
+
+<section class="block" id="counties"><div class="wrap">
+<h2>Top counties: where the densest clusters are</h2>
+<p>Instead of averaging the whole country, here are the counties with the most data centers, and who lives inside the noise zones there. Click a row to see it on the map.</p>
+<div class="lab">Rank by</div><div class="btns" id="rankBtns"></div>
+<div class="lab">Show</div><div class="btns" id="topBtns"></div>
+<div class="tw"><table id="ctable"></table></div>
+<p class="k">Demographics are averages over the census tracts touched by the noise zones in each county, weighted by the estimated number of people inside the zones. U.S. row: population-weighted national averages.</p>
+</div></section>
+
+<section class="block" id="why"><div class="wrap">
+<h2>Why we chose these methods and numbers</h2>
+<p>Every number below is a choice we made, not a result we measured. We list them so you can judge them, and because our argument is that these choices change the answer.</p>
+<div class="tw"><table><thead><tr><th>Choice</th><th>Value</th><th>Why</th></tr></thead><tbody>
+<tr><td>Hand-drawn regions</td><td>19 circles, 40&ndash;70 km</td><td style="text-align:left">Mimics a person outlining the obvious metros. Bigger circles for sprawling metros.</td></tr>
+<tr><td>K-means groups</td><td id="w_k"></td><td style="text-align:left">A little above 19 so maps are comparable, plus room for rural sites. Not statistically derived.</td></tr>
+<tr><td>K-means restarts</td><td>10, seed 0</td><td style="text-align:left">It starts from random points and can land on a poor split, so we keep the best of 10. The fixed seed makes the map repeatable.</td></tr>
+<tr><td>DBSCAN distance</td><td id="w_eps"></td><td style="text-align:left">Too small leaves most sites as noise, too large merges the country. 8 km is about a metro suburb.</td></tr>
+<tr><td>DBSCAN minimum sites</td><td>10 (5 at the largest distance)</td><td style="text-align:left">A cluster should look like a real market, not a pair of sites. At very large distances almost every site has neighbours anyway.</td></tr>
+<tr><td>Symbol size</td><td>Area &prop; MW</td><td style="text-align:left">Readers compare areas, so a ten-times-bigger site looks ten times bigger.</td></tr>
+<tr><td>Missing capacity</td><td id="w_cap"></td><td style="text-align:left">Using the median keeps these sites on the map without inventing a huge or tiny value.</td></tr>
+<tr><td>Demographic summary</td><td>Median of host tracts</td><td style="text-align:left">Medians resist a few extreme tracts. Compared with the median U.S. tract.</td></tr>
+<tr><td>Noise zones</td><td>400 ft; 0.25&ndash;1 mile</td><td style="text-align:left">Screening distances that grow with the square root of capacity, so zone area follows capacity.</td></tr>
+<tr><td>Cartogram circles</td><td>Area &prop; MW</td><td style="text-align:left">Gives weight to where the power demand is, not to empty land.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="block" id="method"><div class="wrap">
+<h2>Method</h2>
+<dl class="m">
+<dt>Three ways to draw regions</dt><dd>Hand-drawn circles (what a geographer would do), K-means and DBSCAN. All three use only the location of each site, so differences come from the method, not from the data.</dd>
+<dt>K-means parameters</dt><dd>K = <span id="m_k"></span> groups; locations converted to 3-D points on a globe; 10 random restarts, best kept; random seed fixed at 0.</dd>
+<dt>DBSCAN parameters</dt><dd id="m_db"></dd>
+<dt>Host tracts</dt><dd>The census tracts that contain at least one site in a region, each counted once, then the median of each variable. Compared with the median U.S. tract.</dd>
+<dt>Noise zones</dt><dd>400 ft inner zone; outer radius from 0.25 to 1 mile, growing with the square root of capacity; middle ring halfway between. These are fixed distances, not a measured acoustic model. People inside each zone are estimated by sampling points in the circle and giving each census tract a share of its population in proportion to the area covered.</dd>
+<dt>Code</dt><dd>Every step, with comments explaining each choice, is in build_data.py.</dd>
+</dl></div></section>
+
+<section class="block" id="data"><div class="wrap">
+<h2>Data and limits</h2>
+<p>Data center sites: our group&rsquo;s compiled inventory (<b id="endN"></b> sites), built from aggregated datasets such as IM3 plus manual collection, using sample information from Aterio. Each site is matched to its nearest power plant. Demographics: American Community Survey 2024 5-year estimates, tables DP02, DP03 and DP05, with 2025 census tract boundaries. Basemaps: &copy; OpenStreetMap contributors, Esri, CARTO.</p>
+<ul>
+<li id="lim_stage">The dataset has no operating status column, so we cannot separate built sites from planned ones. If the data file gains a "stage" column, this page keeps only sites marked Active.</li>
+<li><span id="lim_cap"></span> This affects the symbols, the cartogram and the noise zones.</li>
+<li>Fuel is that of the nearest matched plant, not a confirmed supply.</li>
+<li>Tract demographics are medians or averages, so they say nothing about individuals.</li>
+<li>The hand-drawn circles and the DBSCAN settings are our own choices.</li>
+<li>Noise zones are distances, not measured noise. We did not model pollution.</li>
+</ul>
+<footer>Final project, cartography course.</footer>
+</div></section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="https://unpkg.com/scrollama@3.2.0/build/scrollama.min.js"></script>
 <script>
+// ---- set this to the noise video's link (YouTube, Vimeo, or a .mp4 / .webm file) to show it in the Noise zones tab
+const NOISE_VIDEO = '';
+
 const $ = s => document.querySelector(s), fmt = n => Math.round(n).toLocaleString('en-US');
-const FUEL = {GAS:'#e07b1a',SOLAR:'#f2c500',OIL:'#6b3f1d',HYDRO:'#1f77b4',BIOMASS:'#4d9a3a',COAL:'#222',WIND:'#17becf',NUCLEAR:'#9b4dca',GEOTHERMAL:'#c2185b',OTHF:'#8c8c8c',OFSL:'#8c8c8c',Unknown:'#8c8c8c'};
+const FUEL_LABEL = {GAS:'Natural gas',BTM:'On-site (BTM)',OTHF:'Other fuel',OFSL:'Other fossil'}, fuelLabel = k=>FUEL_LABEL[k]||(k[0]+k.slice(1).toLowerCase());
+let fuelsPresent = [];
+const FUEL = {BTM:'#e377c2',GAS:'#e07b1a',SOLAR:'#f2c500',OIL:'#6b3f1d',HYDRO:'#1f77b4',BIOMASS:'#4d9a3a',COAL:'#222',WIND:'#17becf',NUCLEAR:'#9b4dca',GEOTHERMAL:'#c2185b',OTHF:'#8c8c8c',OFSL:'#8c8c8c',Unknown:'#8c8c8c'};
 const RAMPS = {
   nw:{t:'% non-white',s:[0,'#eef3f6',30,'#b9d3e4',55,'#6aa5cc',80,'#2a6f9e',100,'#0b3f66'],u:v=>v.toFixed(0)+'%'},
   inc:{t:'Median household income',s:[40000,'#fde7c0',70000,'#f3b56b',100000,'#d9772f',150000,'#8f3d12'],u:v=>'$'+fmt(v)},
   bach:{t:"% with bachelor's or higher",s:[10,'#efe6f5',30,'#c3a5dc',50,'#8a55b6',75,'#4c1f78'],u:v=>v.toFixed(0)+'%'},
   pov:{t:'% below poverty line',s:[0,'#fbeceb',10,'#f3b9b2',20,'#de6a5e',35,'#9c2218'],u:v=>v.toFixed(0)+'%'}};
-const ramp = k => ['interpolate',['linear'],['coalesce',['get',k],-1],...RAMPS[k].s];
 const rampColor = k => ['case',['has',k],['interpolate',['linear'],['get',k],...RAMPS[k].s],'#c9d0d6'];
-const GREY = '#8b96a3', LABELS = {rg:'regions',km:'km',db1:'db1',db2:'db2',db3:'db3'};
+const reg_n=()=>DATA.reg.features.length;
+const GREY = '#8b96a3', BLUE = '#0b5f93';
 function hue(i){return `hsl(${(i*137.508)%360},${55+(i%3)*10}%,${40+(i%4)*6}%)`}
-function catColor(prop,max){
-  const m=['match',['get',prop]];for(let i=0;i<max;i++)m.push(i,hue(i));m.push(GREY);
-  return ['case',['<',['get',prop],0],GREY,m];}
+function catColor(prop,max){const m=['match',['get',prop]];for(let i=0;i<max;i++)m.push(i,hue(i));m.push(GREY);return ['case',['<',['get',prop],0],GREY,m];}
 
-let map, stats, DATA = {}, scroller, metric = 'inc', cartoVar = 'nw', zones = {r1:true,r2:true,r3:true};
-const POPT = ['pts'];
-map = new maplibregl.Map({container:'map',style:'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',center:[-96,38.5],zoom:3.6,attributionControl:{compact:true},dragRotate:false});
-map.scrollZoom.disable();
+let map, stats, DATA = {}, metric='inc', cartoVar='nw', zones={r1:true,r2:true,r3:true}, dbK=1, base='light', cur=0, CT=null, rankBy='mw', topN=10;
+const ORIG = {};
+const MINE = new Set(['pts','tr-fill','tr-line','reg-fill','reg-line','car-fill','buf-r1','buf-r2','buf-r3','bg-osm','bg-sat']);
+map = new maplibregl.Map({container:'map',style:'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',center:[-96,38.5],zoom:3.4,attributionControl:{compact:true},dragRotate:false,cooperativeGestures:true});
+map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+map.addControl(new maplibregl.ScaleControl({unit:'imperial'}),'bottom-right');
 
 const J=n=>window.__DATA?Promise.resolve(window.__DATA[n]):fetch('data/'+n+'.'+(n==='stats'?'json':'geojson')).then(r=>{if(!r.ok)throw new Error('Could not load data/'+n+' (HTTP '+r.status+')');return r.json()});
 function showErr(m){const d=document.createElement('div');d.style.cssText='position:fixed;z-index:9;top:10px;left:50%;transform:translateX(-50%);background:#b3175a;color:#fff;font:14px/1.4 sans-serif;padding:10px 14px;border-radius:6px;max-width:90vw';d.textContent=m;document.body.appendChild(d)}
-map.on('error',e=>{console.error(e.error||e);if(!window.__mapErr){window.__mapErr=1;showErr('Map problem: '+((e.error&&e.error.message)||'could not load the basemap or a layer. Check your internet connection and the browser console.'))}});
+map.on('error',e=>{console.error(e.error||e);if(e.sourceId==='osm'||e.sourceId==='sat')return;if(!window.__mapErr){window.__mapErr=1;showErr('Map problem: '+((e.error&&e.error.message)||'could not load the basemap or a layer. Check your internet connection and the browser console.'))}});
+
 Promise.all([J('points'),J('regions'),J('cartogram'),J('tracts_exposed'),J('stats'),new Promise(r=>map.on('load',r))]).then(([pts,reg,car,tr,st])=>{
+  // if the points file has a "stage" column, keep only Active sites (our data has none, so all sites are kept)
+  const HAS_STAGE = pts.features.some(f=>f.properties.stage!==undefined);
+  if(HAS_STAGE) pts.features = pts.features.filter(f=>f.properties.stage==='Active');
   stats = st; DATA = {pts,reg,car,tr};
-  $('#nAll').textContent = fmt(pts.features.length);
-  $('#nAct').textContent = fmt(pts.features.filter(f=>f.properties.stage==='Active').length);
-  const act = ['==',['get','stage'],'Active'];
+  const n=pts.features.length;
+  const known = pts.features.filter(f=>!(f.properties.ce===true||f.properties.ce==='true')), caps = known.map(f=>f.properties.cap).sort((a,b)=>a-b);
+  if(HAS_STAGE)$('#lim_stage').textContent='Only sites marked Active are shown.';
+  $('#nAll').textContent = fmt(n); $('#endN').textContent = fmt(n);
+  const fc = {}; pts.features.forEach(f=>fc[f.properties.fuel]=(fc[f.properties.fuel]||0)+1);
+  const fs = Object.entries(fc).sort((a,b)=>b[1]-a[1]), pc = x=>Math.round(x/n*100);
+  fuelsPresent = fs.map(x=>x[0]);
+  $('#actText').textContent = `Most are small. Among the ${fmt(known.length)} sites with a recorded capacity the median is about ${fmt(caps[Math.floor(caps.length/2)])} MW, but the largest reaches ${fmt(caps[caps.length-1])} MW. ${fuelLabel(fs[0][0])} is the nearest-plant fuel for ${pc(fs[0][1])}% of sites, and ${fuelLabel(fs[1][0]).toLowerCase()} comes second at ${pc(fs[1][1])}%.`;
+  $('#capNote').textContent = `${fmt(stats.cap_missing)} sites have no recorded capacity and are drawn at the median, ${stats.cap_median} MW.`;
+  $('#lim_cap').textContent = `${fmt(stats.cap_missing)} of ${fmt(n)} sites (${pc(stats.cap_missing)}%) have no recorded capacity, so we used the median of the known sites, ${stats.cap_median} MW.`;
+  const rin = pts.features.filter(f=>f.properties.rg>=0).length;
+  $('#nReg').textContent = reg.features.length; $('#regIn').textContent = fmt(rin); $('#regOut').textContent = fmt(n-rin);
+  $('#kK').textContent = stats.k; $('#kK2').textContent = stats.k; $('#w_k').textContent = stats.k; $('#m_k').textContent = stats.k;
+  const m2 = stats.methods.db2; $('#dbEps').textContent = m2.eps; $('#dbMin').textContent = m2.min_samples; $('#dbN').textContent = m2.clusters; $('#dbNoise').textContent = fmt(m2.noise);
+  $('#w_eps').textContent=[1,2,3].map(k=>stats.methods['db'+k].eps+' km').join(' / ')+' (middle = main map)';
+  $('#w_cap').textContent='Median of known sites, '+stats.cap_median+' MW';
+  $('#m_db').textContent = [1,2,3].map(k=>{const m=stats.methods['db'+k];return `${m.eps} km with at least ${m.min_samples} sites (${m.clusters} clusters, ${fmt(m.noise)} noise)`}).join('; ')+'. Distance is great-circle distance on the globe.';
+
+  map.getStyle().layers.forEach(l=>{ORIG[l.id]=map.getLayoutProperty(l.id,'visibility')||'visible'});
+  // background maps (raster) go under the light basemap, which is hidden when one is chosen
+  const first = map.getStyle().layers[0].id;
+  map.addSource('osm',{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'&copy; OpenStreetMap contributors'});
+  map.addSource('sat',{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'});
+  map.addLayer({id:'bg-osm',type:'raster',source:'osm',layout:{visibility:'none'}},first);
+  map.addLayer({id:'bg-sat',type:'raster',source:'sat',layout:{visibility:'none'}},first);
+
   const safe=(spec,beforeId)=>{try{map.addLayer(spec,beforeId)}catch(e){console.error('layer '+spec.id,e);showErr('Layer "'+spec.id+'" failed: '+e.message)}};
-  map.addSource('tr',{type:'geojson',data:tr});
-  map.addSource('reg',{type:'geojson',data:reg});
-  map.addSource('car',{type:'geojson',data:car});
-  map.addSource('pts',{type:'geojson',data:pts});
+  map.addSource('tr',{type:'geojson',data:tr}); map.addSource('reg',{type:'geojson',data:reg}); map.addSource('car',{type:'geojson',data:car}); map.addSource('pts',{type:'geojson',data:pts});
   map.addLayer({id:'pts',type:'circle',source:'pts',paint:{'circle-radius':2,'circle-color':'#55616e','circle-opacity':.5}});
   safe({id:'tr-fill',type:'fill',source:'tr',layout:{visibility:'none'},paint:{'fill-color':rampColor('nw'),'fill-opacity':.7}},'pts');
   safe({id:'tr-line',type:'line',source:'tr',layout:{visibility:'none'},paint:{'line-color':'#fff','line-width':.4}},'pts');
-  safe({id:'reg-fill',type:'fill',source:'reg',layout:{visibility:'none'},paint:{'fill-color':'#0b5f93','fill-opacity':.07}},'pts');
-  safe({id:'reg-line',type:'line',source:'reg',layout:{visibility:'none'},paint:{'line-color':'#0b5f93','line-width':1.4,'line-dasharray':[2,1.5]}},'pts');
+  safe({id:'reg-fill',type:'fill',source:'reg',layout:{visibility:'none'},paint:{'fill-color':BLUE,'fill-opacity':.07}},'pts');
+  safe({id:'reg-line',type:'line',source:'reg',layout:{visibility:'none'},paint:{'line-color':BLUE,'line-width':1.4,'line-dasharray':[2,1.5]}},'pts');
   safe({id:'car-fill',type:'fill',source:'car',layout:{visibility:'none'},paint:{'fill-color':rampColor('nw'),'fill-opacity':.88,'fill-outline-color':'#fff'}},'pts');
   [['r3','#b3175a',.1],['r2','#b3175a',.16],['r1','#7a0c3d',.4]].forEach(([k,c,o])=>
-    safe({id:'buf-'+k,type:'circle',source:'pts',filter:['all',act,['has',k]],layout:{visibility:'none'},paint:{
+    safe({id:'buf-'+k,type:'circle',source:'pts',filter:['has',k],layout:{visibility:'none'},paint:{
       'circle-radius':['*',['get',k],Math.pow(2,map.getZoom())],
       'circle-color':c,'circle-opacity':o,'circle-stroke-color':'#b3175a','circle-stroke-width':.6,'circle-stroke-opacity':.6}},'pts'));
-  const bufZoom=()=>{const f=Math.pow(2,map.getZoom());['r1','r2','r3'].forEach(k=>{if(map.getLayer('buf-'+k))map.setPaintProperty('buf-'+k,'circle-radius',['*',['get',k],f])})};
-  map.on('zoom',bufZoom);
-  // popups
-  const pop = new maplibregl.Popup({closeButton:true,maxWidth:'270px'});
+  map.on('zoom',()=>{const f=Math.pow(2,map.getZoom());['r1','r2','r3'].forEach(k=>{if(map.getLayer('buf-'+k))map.setPaintProperty('buf-'+k,'circle-radius',['*',['get',k],f])})});
+
+  const pop = new maplibregl.Popup({closeButton:true,maxWidth:'280px'});
   map.on('click','pts',e=>{const p=e.features[0].properties;
-    pop.setLngLat(e.features[0].geometry.coordinates).setHTML(`<b>${p.n||p.c||'Unnamed site'}</b>${p.c&&p.n&&p.c!==p.n?'<br>'+p.c:''}<br>${p.s||''} &middot; ${p.stage}<br>Capacity: ${p.cap} MW${p.ce==='true'||p.ce===true?' (estimated)':''}<br>Nearest plant fuel: ${p.fuel}${p.pl?' ('+p.pl+', '+p.pd+' km away)':''}${p.ai?'<br>AI facility: '+p.ai:''}${p.btm?'<br>On-site generation: '+p.btm:''}${p.ba?'<br>Grid operator: '+p.ba:''}${p.Rm?'<br>Outer noise zone: '+fmt(p.Rm*3.281)+' ft':''}`).addTo(map);});
+    const est=p.ce===true||p.ce==='true', zb=p.zb===true||p.zb==='true';
+    pop.setLngLat(e.features[0].geometry.coordinates).setHTML(`<b>${p.n||p.c||'Unnamed site'}</b>${p.c&&p.n&&p.c!==p.n?'<br>'+p.c:''}<br>${p.s||''}${p.ty?' &middot; '+p.ty:''}<br>Capacity: ${p.cap} MW${est?' (no recorded capacity, median shown)':''}${p.sq?'<br>Floor space: '+fmt(p.sq)+' sq ft':''}${p.gen?'<br>Generators on site: '+p.gen:''}<br>Nearest plant fuel: ${fuelLabel(p.fuel)}${zb?' (zombie plant)':''}${p.pl?' ('+p.pl+', '+p.pd+' km away'+(p.sc!=null?', match score '+p.sc:'')+')':''}${p.nox!=null?'<br>Plant NOx, annual: '+fmt(p.nox):''}${p.co2!=null?'<br>Plant CO2e, annual: '+fmt(p.co2):''}${p.ba?'<br>eGRID subregion: '+p.ba:''}${p.Rm?'<br>Outer noise zone: '+fmt(p.Rm*3.281)+' ft':''}`).addTo(map);});
   map.on('click','car-fill',e=>{const p=e.features[0].properties;
-    pop.setLngLat(e.lngLat).setHTML(`<b>${p.co}</b><br>${p.n} active site${p.n>1?'s':''}, ${fmt(p.cap)} MW<br>Population ${p.pop?fmt(p.pop):'n/a'}<br>Non-white ${p.nw!=null?p.nw+'%':'n/a'}<br>Median income ${p.inc?'$'+fmt(p.inc):'n/a'}<br>Bachelor's+ ${p.bach!=null?p.bach+'%':'n/a'}`).addTo(map);});
+    pop.setLngLat(e.lngLat).setHTML(`<b>${p.co}</b><br>${p.n} site${p.n>1?'s':''}, ${fmt(p.cap)} MW<br>Population ${p.pop?fmt(p.pop):'n/a'}<br>Non-white ${p.nw!=null?p.nw+'%':'n/a'}<br>Median income ${p.inc?'$'+fmt(p.inc):'n/a'}<br>Bachelor's+ ${p.bach!=null?p.bach+'%':'n/a'}`).addTo(map);});
   map.on('click','tr-fill',e=>{if(map.queryRenderedFeatures(e.point,{layers:['pts','car-fill']}).length)return;const p=e.features[0].properties;
     pop.setLngLat(e.lngLat).setHTML(`<b>${p.co}</b><br>Population ${p.pop?fmt(p.pop):'n/a'}<br>Non-white ${p.nw!=null?p.nw+'%':'n/a'}<br>Median income ${p.inc?'$'+fmt(p.inc):'n/a'}<br>People in outer zone (est.): ${fmt(p.ex||0)}`).addTo(map);});
   ['pts','car-fill','tr-fill'].forEach(l=>{map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')});
-  buildUI(); scroller = scrollama(); setupScroll();
+  buildUI(); buildCounties(); mountVideo(); map.resize(); go('sites');
 }).catch(e=>{console.error(e);showErr('Data failed to load: '+e.message+'. Serve this folder with a web server, or use index_standalone.html.')});
 
-// helpers
+// ---------- helpers
 const OPT = ['tr-fill','tr-line','reg-fill','reg-line','car-fill','buf-r3','buf-r2','buf-r1'];
 function layers(on=[]){OPT.filter(l=>map.getLayer(l)).forEach(l=>map.setLayoutProperty(l,'visibility',on.includes(l)?'visible':'none'));
   ['buf-r1','buf-r2','buf-r3'].forEach(l=>{if(map.getLayer(l)&&on.includes(l)&&!zones[l.slice(4)])map.setLayoutProperty(l,'visibility','none')})}
@@ -187,63 +326,109 @@ function pts({filter=null,color,radius,opacity,vis=true,stroke=0}){
   map.setLayoutProperty('pts','visibility',vis?'visible':'none');map.setFilter('pts',filter);
   map.setPaintProperty('pts','circle-color',color);map.setPaintProperty('pts','circle-radius',radius);
   map.setPaintProperty('pts','circle-opacity',opacity);map.setPaintProperty('pts','circle-stroke-width',stroke);map.setPaintProperty('pts','circle-stroke-color','#fff');}
-const fly = (c,z,d=1800)=>map.flyTo({center:c,zoom:z,duration:d,essential:false});
+const fly = (c,z,d=1800)=>map.flyTo({center:c,zoom:z,duration:d});
+const home = ()=>map.fitBounds([[-125,24.3],[-66.5,49.8]],{padding:{top:30,bottom:30,left:20,right:20},duration:1500});
 const leg = h=>$('#legend').innerHTML=h;
 const dot=(c,t)=>`<div><span class="sw" style="background:${c}"></span>${t}</div>`;
 const rampLeg=k=>{const s=RAMPS[k].s,g=s.map((v,i)=>i%2?v:'').filter(Boolean).join(',');return `<b>${RAMPS[k].t}</b><div class="ramp" style="background:linear-gradient(90deg,${g})"></div><div style="display:flex;justify-content:space-between"><span>${RAMPS[k].u(s[0])}</span><span>${RAMPS[k].u(s[s.length-2])}</span></div>`};
-const capR = ['interpolate',['linear'],['zoom'],3,['*',['sqrt',['get','cap']],.5],9,['*',['sqrt',['get','cap']],2.4],12,['*',['sqrt',['get','cap']],4]];
-function clusterMap(prop,max){
-  const noise=['<',['get',prop],0];
-  pts({color:catColor(prop,max),radius:['case',noise,1.6,3.2],opacity:['case',noise,.25,.85]});}
-const tabs = {
- hero(){layers();pts({color:'#4a5663',radius:['interpolate',['linear'],['zoom'],3,1.6,8,4],opacity:.5});fly([-96,38.5],3.6);leg('')},
- active(){layers();pts({filter:['==',['get','stage'],'Active'],color:['match',['get','fuel'],...Object.entries(FUEL).flat(),'#8c8c8c'],radius:capR,opacity:.72,stroke:.5});
-   fly([-96,38.5],3.9);leg('<b>Nearest plant fuel</b>'+Object.entries(FUEL).slice(0,9).map(([k,c])=>dot(c,k[0]+k.slice(1).toLowerCase())).join('')+'<div style="margin-top:4px">Size = capacity (MW)</div>')},
- nova(){tabs.active();fly([-77.45,38.95],8.6,2200);},
- regions(){layers(['reg-fill','reg-line']);pts({color:catColor('rg',19),radius:['case',['<',['get','rg'],0],1.6,3.4],opacity:['case',['<',['get','rg'],0],.25,.9]});
-   fly([-96,38.5],3.6);const n=DATA.pts.features.filter(f=>f.properties.rg>=0).length;
-   leg(dot(hue(0),'Inside a drawn region ('+fmt(n)+')')+dot(GREY,'Left out ('+fmt(DATA.pts.features.length-n)+')'))},
- kmeans(){layers();clusterMap('km',25);fly([-96,38.5],3.6);leg(dot(hue(3),'25 clusters, no noise')+'<div>Each colour is one group</div>')},
- dbscan(){layers();clusterMap('db2',200);fly([-96,38.5],3.6);const m=stats.methods.db2;
-   $('#dbN').textContent=m.clusters;$('#dbNoise').textContent=fmt(m.noise);leg(dot(hue(3),'Clustered')+dot(GREY,'Noise: '+fmt(m.noise)))},
- instab(){layers();dbState(1);fly([-96,38.5],3.6)},
- demo(){layers();const n=['<',['get','db2'],0];pts({color:['case',n,GREY,'#0b5f93'],radius:['case',n,1.6,3],opacity:['case',n,.25,.8]});fly([-96,38.5],3.6);
-   leg(dot('#0b5f93','In a DBSCAN cluster')+dot(GREY,'Noise')+'<div>Chart compares host tracts</div>');drawBars()},
- carto(){layers(['car-fill']);pts({vis:false,color:'#000',radius:1,opacity:0});fly([-96,38.5],3.6);cartoPaint()},
- buf1(){layers(['tr-fill','tr-line','buf-r3','buf-r2','buf-r1']);map.setPaintProperty('tr-fill','fill-color',rampColor('nw'));
-   pts({filter:['==',['get','stage'],'Active'],color:'#7a0c3d',radius:['interpolate',['linear'],['zoom'],3,1,12,3],opacity:.9});
-   fly([-77.5,39.0],9.4,2600);leg(rampLeg('nw')+dot('#b3175a','Noise zones (400 ft, middle, outer)'))},
- buf2(){tabs.buf1();fly([-96.9,32.85],9.2,2400)},
- expo(){tabs.buf1();fly([-96,38.5],3.8,2600);expoUI()},
- end(){layers();pts({color:['case',['<',['get','db2'],0],GREY,hue(1)],radius:2,opacity:.5});fly([-96,38.5],3.6);leg('')}};
-function dbState(k){const m=stats.methods['db'+k];clusterMap('db'+k,200);
-  $('#instab').innerHTML=`<div><span class="big">${m.eps} km</span><br>neighbour distance (min ${m.min_samples} sites)</div><div><span class="big">${m.clusters}</span><br>clusters, ${fmt(m.noise)} noise sites</div>`;
-  leg(dot(hue(3),'Clustered')+dot(GREY,'Noise: '+fmt(m.noise)))}
-const NAMES={rg:'Geographer',km:'K-means',db1:'DBSCAN 1 km',db2:'DBSCAN 8 km',db3:'DBSCAN 300 km'};
+const capR = ['interpolate',['linear'],['zoom'],3,['min',10,['*',['sqrt',['get','cap']],.5]],9,['min',50,['*',['sqrt',['get','cap']],2.4]],12,['min',85,['*',['sqrt',['get','cap']],4]]];
+const MANY = 30;
+function clusterMap(prop,max,many){const noise=['<',['get',prop],0];
+  pts({color:many?['case',noise,GREY,BLUE]:catColor(prop,max),radius:['case',noise,1.8,3],opacity:['case',noise,.45,.85]});}
+function setBase(k){base=k;
+  map.getStyle().layers.forEach(l=>{if(!MINE.has(l.id))map.setLayoutProperty(l.id,'visibility',k==='light'?(ORIG[l.id]||'visible'):'none')});
+  map.setLayoutProperty('bg-osm','visibility',k==='osm'?'visible':'none'); map.setLayoutProperty('bg-sat','visibility',k==='sat'?'visible':'none');
+  if(map.getLayer('tr-fill'))map.setPaintProperty('tr-fill','fill-opacity',k==='light'?.7:.4);
+  if(map.getLayer('car-fill'))map.setPaintProperty('car-fill','fill-opacity',k==='light'?.88:.7);}
+
+// ---------- the views
+const VIEWS=[['sites','Sites'],['alley','Data Center Alley'],['regions','Hand-drawn regions'],['kmeans','K-means'],['dbscan','DBSCAN'],['instab','Parameter test'],['carto','Capacity by tract'],['demo','Host tracts'],['noise','Noise zones'],['expo','Who is exposed']];
+const CITY={alley:['Data Center Alley',[-77.5,39.0],9.4],dfw:['Dallas–Fort Worth',[-96.9,32.85],9.2],phx:['Phoenix',[-112.0,33.45],9],us:['Whole U.S.',null,0]};
+const V = {
+ sites(){layers();pts({color:['match',['get','fuel'],...Object.entries(FUEL).flat(),'#8c8c8c'],radius:capR,opacity:.72,stroke:.5});home();
+   leg('<b>Nearest plant fuel</b>'+fuelsPresent.slice(0,9).map(k=>dot(FUEL[k]||'#8c8c8c',fuelLabel(k))).join('')+'<div style="margin-top:4px">Size = capacity (MW)</div>')},
+ alley(){V.sites();fly([-77.45,38.98],9,2200)},
+ regions(){layers(['reg-fill','reg-line']);pts({color:catColor('rg',reg_n()),radius:['case',['<',['get','rg'],0],1.8,3.4],opacity:['case',['<',['get','rg'],0],.4,.9]});home();
+   const n=DATA.pts.features.filter(f=>f.properties.rg>=0).length;
+   leg(dot(hue(0),'Inside a hand-drawn region ('+fmt(n)+')')+dot(GREY,'Left out ('+fmt(DATA.pts.features.length-n)+')'))},
+ kmeans(){layers();clusterMap('km',stats.k);home();leg(dot(hue(3),stats.k+' groups, none left out')+'<div>Each colour is one group</div>')},
+ dbscan(){layers();const m=stats.methods.db2;clusterMap('db2',m.clusters,m.clusters>MANY);home();
+   leg(dot(m.clusters>MANY?BLUE:hue(3),'In a cluster ('+m.clusters+')')+dot(GREY,'Noise: '+fmt(m.noise)))},
+ instab(){layers();dbState(dbK);home()},
+ carto(){layers(['car-fill']);pts({vis:false,color:'#000',radius:1,opacity:0});home();cartoPaint()},
+ demo(){layers();const n=['<',['get','db2'],0];pts({color:['case',n,GREY,BLUE],radius:['case',n,1.8,3],opacity:['case',n,.45,.8]});home();
+   leg(dot(BLUE,'In a DBSCAN cluster')+dot(GREY,'Noise')+'<div>Chart compares host tracts</div>');drawBars()},
+ noise(city){layers(['tr-fill','tr-line','buf-r3','buf-r2','buf-r1']);map.setPaintProperty('tr-fill','fill-color',rampColor('nw'));
+   pts({color:'#7a0c3d',radius:['interpolate',['linear'],['zoom'],3,1,12,3],opacity:.9});
+   leg(rampLeg('nw')+dot('#b3175a','Noise zones (400 ft, middle, outer)'));flyCity(city||'alley')},
+ expo(){V.noise('us');expoUI()}};
+function flyCity(k){const c=CITY[k];if(!c)return;if(c[1])fly(c[1],c[2],2400);else home()}
+function dbState(k){dbK=k;const m=stats.methods['db'+k];clusterMap('db'+k,m.clusters,m.clusters>MANY);
+  $('#instab').innerHTML=`<div><span class="big">${m.eps} km</span><br>neighbour distance (min ${m.min_samples} sites)</div><div><span class="big">${m.clusters}</span><br>clusters, ${fmt(m.noise)} noise sites (${Math.round(m.noise/DATA.pts.features.length*100)}%)</div>`;
+  document.querySelectorAll('#dbBtns button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i+1===k)));
+  leg(dot(m.clusters>MANY?BLUE:hue(3),'In a cluster ('+m.clusters+')')+dot(GREY,'Noise: '+fmt(m.noise)))}
+const names=()=>({rg:'Hand-drawn',km:'K-means',db1:`DBSCAN ${stats.methods.db1.eps} km`,db2:`DBSCAN ${stats.methods.db2.eps} km`,db3:`DBSCAN ${stats.methods.db3.eps} km`});
 function drawBars(){const us=stats.us[metric];const rows=[];
-  Object.entries(NAMES).forEach(([k,nm])=>{const m=stats.methods[k];rows.push([nm,m.host[metric]]);if(m.outside.tracts>50)rows.push([nm+' (outside)',m.outside[metric]])});
-  const mx=Math.max(us,...rows.map(r=>r[1]||0))*1.1;const f=v=>v==null?'n/a':metric==='inc'?'$'+fmt(v):metric==='dens'?fmt(v):v.toFixed(1)+(metric==='dens'?'':'%');
+  Object.entries(names()).forEach(([k,nm])=>{const m=stats.methods[k];rows.push([nm,m.host[metric]]);if(m.outside.tracts>50)rows.push([nm+' (outside)',m.outside[metric]])});
+  const mx=Math.max(us,...rows.map(r=>r[1]||0))*1.1;const f=v=>v==null?'n/a':metric==='inc'?'$'+fmt(v):metric==='dens'?fmt(v):v.toFixed(1)+'%';
   $('#bars').innerHTML=rows.map(([n,v])=>`<div class="row"><span>${n}</span><span class="bar"><i style="width:${(v||0)/mx*100}%"></i><u style="left:${us/mx*100}%"></u></span><span class="num">${f(v)}</span></div>`).join('');
   const g=stats.methods.rg.host[metric],d=stats.methods.db2.host[metric];
-  $('#demoNote').textContent=`U.S. median tract: ${f(us)}. Geographer host tracts: ${f(g)}; DBSCAN 8 km: ${f(d)}.`}
+  $('#demoNote').textContent=`U.S. median tract: ${f(us)}. Hand-drawn host tracts: ${f(g)}; DBSCAN ${stats.methods.db2.eps} km: ${f(d)}.`}
 function cartoPaint(){map.setPaintProperty('car-fill','fill-color',rampColor(cartoVar));leg(rampLeg(cartoVar)+'<div>Area = total MW in tract</div>')}
-function expoUI(){const e=stats.exposure,i=2;leg('<b>Outer zones</b>'+dot('#b3175a','Estimated outer noise zone'));
+function expoUI(){const e=stats.exposure;leg('<b>Outer zones</b>'+dot('#b3175a','Estimated outer noise zone'));
   $('#expoStats').innerHTML=`<div><span class="big">${(e.people[2]/1e6).toFixed(1)}M</span><br>people estimated inside an outer zone</div><div><span class="big">${fmt(e.people[0]/1000)}k</span><br>within 400 ft of a site</div>
   <div><span class="big">${e.pct_nonwhite[2]}%</span><br>non-white in outer zones (U.S.: ${e.us_pct_nonwhite}%)</div><div><span class="big">${e.pct_poverty[2]}%</span><br>below poverty line (U.S.: ${e.us_pct_poverty}%)</div>`;
-  $('#expoText').innerHTML=`Population-weighted tract median income in outer zones is about $${fmt(e.income[2])}, against $${fmt(e.us_income)} nationally. Within 400 ft the share of non-white residents is ${e.pct_nonwhite[0]}%. Zones reach ${fmt(e.R_range_m[0]*3.281)} to ${fmt(e.R_range_m[1]*3.281)} ft. ${fmt(e.tracts_touched)} tracts are touched.`}
-function btnGroup(el,items,cur,cb){const box=$(el);box.innerHTML='';items.forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',k===cur);
+  $('#expoText').innerHTML=`Population-weighted tract median income in outer zones is about $${fmt(e.income[2])}, against $${fmt(e.us_income)} nationally. Within 400 ft the share of non-white residents is ${e.pct_nonwhite[0]}%. Zones reach ${fmt(e.R_range_m[0]*3.281)} to ${fmt(e.R_range_m[1]*3.281)} ft. ${fmt(e.tracts_touched)} census tracts are touched.`}
+
+// ---------- top counties
+function buildCounties(){
+  const nm={},acc={};
+  DATA.tr.features.forEach(f=>{const p=f.properties,c=p.id.slice(0,5);nm[c]=p.co||c;const a=acc[c]||(acc[c]={ex:0,nwS:0,nwW:0,incS:0,incW:0,povS:0,povW:0}),w=p.ex||0;a.ex+=w;
+    if(w>0){if(p.nw!=null){a.nwS+=p.nw*w;a.nwW+=w}if(p.inc!=null){a.incS+=p.inc*w;a.incW+=w}if(p.pov!=null){a.povS+=p.pov*w;a.povW+=w}}});
+  const pt={};
+  DATA.pts.features.forEach(f=>{const p=f.properties;if(!p.t)return;const c=p.t.slice(0,5),o=pt[c]||(pt[c]={n:0,mw:0,x:0,y:0});o.n++;o.mw+=p.cap;o.x+=f.geometry.coordinates[0];o.y+=f.geometry.coordinates[1]});
+  CT=Object.keys(pt).map(c=>{const o=pt[c],a=acc[c]||{ex:0,nwS:0,nwW:0,incS:0,incW:0,povS:0,povW:0};
+    return {c,name:nm[c]||c,n:o.n,mw:o.mw,ex:a.ex,nw:a.nwW?a.nwS/a.nwW:null,inc:a.incW?a.incS/a.incW:null,pov:a.povW?a.povS/a.povW:null,cx:o.x/o.n,cy:o.y/o.n}});
+  btnGroup('#rankBtns',[['mw','Capacity (MW)'],['n','Number of sites'],['ex','People inside zones']],rankBy,k=>{rankBy=k;drawCounties()});
+  btnGroup('#topBtns',[[5,'Top 5'],[10,'Top 10']],topN,k=>{topN=k;drawCounties()});
+  drawCounties();
+  const pick=e=>{const r=e.target.closest('tr[data-c]');if(!r)return;if(e.type==='keydown'&&e.key!=='Enter')return;const c=CT.find(x=>x.c===r.dataset.c);if(!c)return;
+    go('noise',null,true);$('#viewer').scrollIntoView({behavior:'smooth'});map.flyTo({center:[c.cx,c.cy],zoom:9.5,duration:2400})};
+  $('#ctable').addEventListener('click',pick);$('#ctable').addEventListener('keydown',pick);
+}
+function drawCounties(){
+  const rows=[...CT].sort((a,b)=>b[rankBy]-a[rankBy]).slice(0,topN),e=stats.exposure,mxN=Math.max(100,...rows.map(r=>r.nw||0));
+  const pct=v=>v==null?'n/a':v.toFixed(1)+'%';
+  $('#ctable').innerHTML=`<thead><tr><th>County</th><th>Sites</th><th>Capacity (MW)</th><th>People inside zones</th><th>% non-white</th><th>Avg. tract income</th><th>% below poverty</th></tr></thead><tbody>`+
+   rows.map(r=>`<tr data-c="${r.c}" tabindex="0"><td>${r.name}</td><td>${fmt(r.n)}</td><td>${fmt(r.mw)}</td><td>${fmt(r.ex)}</td><td><span class="mini" style="width:${(r.nw||0)/mxN*60}px"></span>${pct(r.nw)}</td><td>${r.inc?'$'+fmt(r.inc):'n/a'}</td><td>${pct(r.pov)}</td></tr>`).join('')+
+   `<tr class="us"><td>U.S. average</td><td></td><td></td><td></td><td>${e.us_pct_nonwhite}%</td><td>$${fmt(e.us_income)}</td><td>${e.us_pct_poverty}%</td></tr></tbody>`;}
+
+// ---------- UI
+function btnGroup(el,items,curv,cb){const box=$(el);box.innerHTML='';items.forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',String(k===curv));
   b.onclick=()=>{box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');cb(k)};box.appendChild(b)})}
 function buildUI(){
   btnGroup('#metricBtns',[['inc','Income'],['nw','% non-white'],['bach',"Bachelor's+"],['pov','% poverty'],['dens','Density']],metric,k=>{metric=k;drawBars()});
   btnGroup('#cartoBtns',Object.entries(RAMPS).map(([k,v])=>[k,v.t]),cartoVar,k=>{cartoVar=k;cartoPaint()});
-  const zb=$('#zoneBtns');[['r1','400 ft'],['r2','Middle'],['r3','Outer']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',true);
-    b.onclick=()=>{zones[k]=!zones[k];b.setAttribute('aria-pressed',zones[k]);if(map.getLayer('buf-'+k))map.setLayoutProperty('buf-'+k,'visibility',zones[k]?'visible':'none')};zb.appendChild(b)});}
-let lastDb=0;
-function setupScroll(){
-  const steps = [...document.querySelectorAll('.step')];
-  scroller.setup({step:'.step',offset:.55,progress:true}).onStepEnter(r=>{const s=r.element.dataset.s;if(tabs[s])tabs[s]();})
-   .onStepProgress(r=>{if(r.element.dataset.s!=='instab')return;const k=r.progress<.34?1:r.progress<.67?2:3;if(k!==lastDb){lastDb=k;dbState(k)}});
-  window.addEventListener('resize',scroller.resize);}
+  const zb=$('#zoneBtns');[['r1','400 ft'],['r2','Middle'],['r3','Outer']].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed','true');
+    b.onclick=()=>{zones[k]=!zones[k];b.setAttribute('aria-pressed',String(zones[k]));if(map.getLayer('buf-'+k))map.setLayoutProperty('buf-'+k,'visibility',zones[k]?'visible':'none')};zb.appendChild(b)});
+  btnGroup('#cityBtns',Object.entries(CITY).map(([k,v])=>[k,v[0]]),'alley',flyCity);
+  const db=$('#dbBtns');[1,2,3].forEach(k=>{const m=stats.methods['db'+k],b=document.createElement('button');b.textContent=`${m.eps} km`;b.setAttribute('aria-pressed',String(k===dbK));b.onclick=()=>dbState(k);db.appendChild(b)});
+  const tb=$('#tabs');VIEWS.forEach(([k,t],i)=>{const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.k=k;b.textContent=(i+1)+'. '+t;b.onclick=()=>go(k);tb.appendChild(b)});
+  $('#prev').onclick=()=>go(VIEWS[Math.max(0,cur-1)][0]);$('#next').onclick=()=>go(VIEWS[Math.min(VIEWS.length-1,cur+1)][0]);
+  $('#baseSel').onchange=e=>setBase(e.target.value);
+}
+function go(key,arg,keepView){
+  cur=VIEWS.findIndex(v=>v[0]===key);
+  document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.k===key;b.setAttribute('aria-selected',String(on));if(on)b.scrollIntoView({block:'nearest',inline:'center'})});
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.dataset.s===key));
+  $('#prev').disabled=cur===0;$('#next').disabled=cur===VIEWS.length-1;$('#pos').textContent=`${cur+1} of ${VIEWS.length}`;
+  V[key](arg);setBase(base);
+}
+function mountVideo(){const el=$('#noiseVideo');if(!NOISE_VIDEO)return;let h='',m;
+  if(m=NOISE_VIDEO.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/))h=`<iframe src="https://www.youtube.com/embed/${m[1]}" title="Noise video" allowfullscreen loading="lazy"></iframe>`;
+  else if(m=NOISE_VIDEO.match(/vimeo\.com\/(\d+)/))h=`<iframe src="https://player.vimeo.com/video/${m[1]}" title="Noise video" allowfullscreen loading="lazy"></iframe>`;
+  else h=`<video controls playsinline preload="metadata" src="${NOISE_VIDEO}"></video>`;
+  el.innerHTML=h+'<p class="k">What these noise levels can sound like.</p>';el.hidden=false}
 </script>
 </body>
 </html>
