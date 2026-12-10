@@ -48,13 +48,13 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
 <section class="step" data-s="hero"><div class="card hero">
 <h1>Drawing the data center</h1>
-<p>Every dot is one U.S. data center site, active or still on paper: <b id="nAll"></b> in the Aterio database. There are no regions in this data yet.</p>
+<p>Every dot is one U.S. data center site, active or still on paper: <b id="nAll"></b> in the dataset_hold database. There are no regions in this data yet.</p>
 <p>Over the next maps we add regions in three different ways, size the sites by power capacity, and ask who lives next to them. Watch how much the answer depends on the lines we draw.</p>
 <p class="k">Scroll to begin.</p></div></section>
 
 <section class="step" data-s="active"><div class="card">
 <h2>The ones switched on</h2>
-<p>Only the <b id="nAct"></b> active sites are shown. Symbol size is power capacity in megawatts, and colour is the main fuel of the nearest power plant matched to the site by Aterio. Click any symbol for details.</p>
+<p>Only the <b id="nAct"></b> active sites are shown. Symbol size is power capacity in megawatts, and colour is the main fuel of the nearest power plant matched to the site by dataset_hold. Click any symbol for details.</p>
 <p>Most are small. The median active site is about 18 MW, but the largest reach 430 MW. Gas is the nearest-plant fuel for nearly half of them, and solar comes second.</p>
 <p class="k">Fuel is that of the closest matched plant, not a confirmed supply contract.</p></div></section>
 
@@ -116,7 +116,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <h2>What to take from this</h2>
 <p>"The map you get depends on the boundary you draw." Hand-drawn regions, K-means and DBSCAN include different sites and describe different &ldquo;host communities.&rdquo; Only the map that shows its noise admits what it left out.</p>
 <p class="k">Method and limits</p>
-<p style="font-size:15px">Data: Aterio data center database (7,234 sites; 2,033 active), ACS 2024 5-year tract tables DP02, DP03 and DP05, Census cartographic boundaries 2025. Capacity is Aterio&rsquo;s selected MW, with the median used where missing. Fuel is that of the nearest matched plant. Clustering uses great-circle distance. Noise zones are fixed distances scaled by capacity, not a measured acoustic model. Tract demographics are medians, so they say nothing about individuals. All code is in build_data.py.</p></div></section>
+<p style="font-size:15px">Data: dataset_hold data center database (7,234 sites; 2,033 active), ACS 2024 5-year tract tables DP02, DP03 and DP05, Census cartographic boundaries 2025. Capacity is dataset_hold&rsquo;s selected MW, with the median used where missing. Fuel is that of the nearest matched plant. Clustering uses great-circle distance. Noise zones are fixed distances scaled by capacity, not a measured acoustic model. Tract demographics are medians, so they say nothing about individuals. All code is in build_data.py.</p></div></section>
 </main>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -179,7 +179,7 @@ Promise.all([J('points'),J('regions'),J('cartogram'),J('tracts_exposed'),J('stat
   buildUI(); scroller = scrollama(); setupScroll();
 }).catch(e=>{console.error(e);showErr('Data failed to load: '+e.message+'. Serve this folder with a web server, or use index_standalone.html.')});
 
-// ---------- helpers
+// helpers
 const OPT = ['tr-fill','tr-line','reg-fill','reg-line','car-fill','buf-r3','buf-r2','buf-r1'];
 function layers(on=[]){OPT.filter(l=>map.getLayer(l)).forEach(l=>map.setLayoutProperty(l,'visibility',on.includes(l)?'visible':'none'));
   ['buf-r1','buf-r2','buf-r3'].forEach(l=>{if(map.getLayer(l)&&on.includes(l)&&!zones[l.slice(4)])map.setLayoutProperty(l,'visibility','none')})}
