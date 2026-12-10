@@ -216,20 +216,6 @@ Neighbour distance <b id="dbEps"></b> km and a minimum of <b id="dbMin"></b> sit
 <dt>Code</dt><dd>Every step, with comments explaining each choice, is in build_data.py.</dd>
 </dl></div></section>
 
-<section class="block" id="data"><div class="wrap">
-<h2>Data and limits</h2>
-<p>Data center sites: our group&rsquo;s compiled inventory (<b id="endN"></b> sites), built from aggregated datasets such as IM3 plus manual collection, using sample information from Aterio. Each site is matched to its nearest power plant. Demographics: American Community Survey 2024 5-year estimates, tables DP02, DP03 and DP05, with 2025 census tract boundaries. Basemaps: &copy; OpenStreetMap contributors, Esri, CARTO.</p>
-<ul>
-<li id="lim_stage">The dataset has no operating status column, so we cannot separate built sites from planned ones. If the data file gains a "stage" column, this page keeps only sites marked Active.</li>
-<li><span id="lim_cap"></span> This affects the symbols, the cartogram and the noise zones.</li>
-<li>Fuel is that of the nearest matched plant, not a confirmed supply.</li>
-<li>Tract demographics are medians or averages, so they say nothing about individuals.</li>
-<li>The hand-drawn circles and the DBSCAN settings are our own choices.</li>
-<li>Noise zones are distances, not measured noise. We did not model pollution.</li>
-</ul>
-<footer>Final project, cartography course.</footer>
-</div></section>
-
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 // ---- set this to the noise video's link (YouTube, Vimeo, or a .mp4 / .webm file) to show it in the Noise zones tab
@@ -245,10 +231,11 @@ const RAMPS = {
   bach:{t:"% with bachelor's or higher",s:[10,'#efe6f5',30,'#c3a5dc',50,'#8a55b6',75,'#4c1f78'],u:v=>v.toFixed(0)+'%'},
   pov:{t:'% below poverty line',s:[0,'#fbeceb',10,'#f3b9b2',20,'#de6a5e',35,'#9c2218'],u:v=>v.toFixed(0)+'%'}};
 const rampColor = k => ['case',['has',k],['interpolate',['linear'],['get',k],...RAMPS[k].s],'#c9d0d6'];
-const reg_n=()=>DATA.reg.features.length;
+const reg_n=()=>Math.max(DATA.reg.features.length,nCat('rg'));
 const GREY = '#8b96a3', BLUE = '#0b5f93';
 function hue(i){return `hsl(${(i*137.508)%360},${55+(i%3)*10}%,${40+(i%4)*6}%)`}
-function catColor(prop,max){const m=['match',['get',prop]];for(let i=0;i<max;i++)m.push(i,hue(i));m.push(GREY);return ['case',['<',['get',prop],0],GREY,m];}
+function nCat(prop){let m=-1;((DATA.pts&&DATA.pts.features)||[]).forEach(f=>{const v=f.properties[prop];if(typeof v==='number'&&v>m)m=v});return m+1}
+function catColor(prop,max){max=Math.max(max||0,nCat(prop));if(max<1)return GREY;const m=['match',['get',prop]];for(let i=0;i<max;i++)m.push(i,hue(i));m.push(GREY);return ['case',['<',['get',prop],0],GREY,m];}
 
 let map, stats, DATA = {}, metric='inc', cartoVar='nw', zones={r1:true,r2:true,r3:true}, dbK=1, base='light', cur=0, CT=null, rankBy='mw', topN=10;
 const ORIG = {};
