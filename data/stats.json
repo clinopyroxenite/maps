@@ -1,0 +1,177 @@
+{
+ "us": {
+  "inc": 77010.0,
+  "nw": 35.4,
+  "bach": 29.7,
+  "pov": 10.7,
+  "dens": 860.8
+ },
+ "methods": {
+  "rg": {
+   "clusters": 19,
+   "noise": 1681,
+   "host": {
+    "tracts": 582,
+    "inc": 107190.5,
+    "nw": 55.4,
+    "bach": 53.0,
+    "pov": 7.5,
+    "dens": 1055.0
+   },
+   "outside": {
+    "tracts": 728,
+    "inc": 76441.0,
+    "nw": 39.0,
+    "bach": 36.1,
+    "pov": 11.6,
+    "dens": 603.5
+   }
+  },
+  "km": {
+   "clusters": 25,
+   "noise": 0,
+   "host": {
+    "tracts": 1310,
+    "inc": 89083.0,
+    "nw": 47.2,
+    "bach": 44.2,
+    "pov": 9.4,
+    "dens": 792.6
+   },
+   "outside": {
+    "tracts": 0,
+    "inc": null,
+    "nw": null,
+    "bach": null,
+    "pov": null,
+    "dens": null
+   }
+  },
+  "db1": {
+   "clusters": 80,
+   "noise": 2454,
+   "host": {
+    "tracts": 133,
+    "inc": 115026.5,
+    "nw": 59.9,
+    "bach": 48.0,
+    "pov": 7.0,
+    "dens": 764.6
+   },
+   "outside": {
+    "tracts": 1203,
+    "inc": 86371.0,
+    "nw": 45.7,
+    "bach": 43.6,
+    "pov": 9.9,
+    "dens": 787.8
+   },
+   "eps": 1,
+   "min_samples": 10
+  },
+  "db2": {
+   "clusters": 85,
+   "noise": 1247,
+   "host": {
+    "tracts": 544,
+    "inc": 101520.0,
+    "nw": 53.8,
+    "bach": 51.7,
+    "pov": 8.6,
+    "dens": 1088.0
+   },
+   "outside": {
+    "tracts": 769,
+    "inc": 81441.5,
+    "nw": 41.1,
+    "bach": 37.8,
+    "pov": 10.5,
+    "dens": 627.1
+   },
+   "eps": 8,
+   "min_samples": 10
+  },
+  "db3": {
+   "clusters": 2,
+   "noise": 3,
+   "host": {
+    "tracts": 1307,
+    "inc": 89083.0,
+    "nw": 47.2,
+    "bach": 44.2,
+    "pov": 9.4,
+    "dens": 792.2
+   },
+   "outside": {
+    "tracts": 3,
+    "inc": 101959.0,
+    "nw": 96.8,
+    "bach": 50.1,
+    "pov": 8.9,
+    "dens": 799.6
+   },
+   "eps": 400,
+   "min_samples": 5
+  }
+ },
+ "kept": 4399,
+ "k": 25,
+ "cap_missing": 1391,
+ "cap_median": 20.5,
+ "exposure": {
+  "zones": [
+   "400 ft",
+   "middle",
+   "outer"
+  ],
+  "people": [
+   237625,
+   3200786,
+   7515134
+  ],
+  "pct_nonwhite": [
+   57.7,
+   56.6,
+   56.0
+  ],
+  "income": [
+   117926,
+   111694,
+   105708
+  ],
+  "pct_poverty": [
+   13.9,
+   13.4,
+   13.6
+  ],
+  "us_pct_nonwhite": 43.1,
+  "us_income": 89915,
+  "us_pct_poverty": 12.9,
+  "tracts_touched": 4709,
+  "R_range_m": [
+   450,
+   1609
+  ]
+ },
+ "regions": [
+  "Northern Virginia",
+  "Dallas-Fort Worth",
+  "Phoenix",
+  "Silicon Valley",
+  "Atlanta",
+  "Chicago",
+  "Columbus",
+  "Portland-Hillsboro",
+  "Houston",
+  "Salt Lake City",
+  "Las Vegas",
+  "New York-New Jersey",
+  "Los Angeles",
+  "Denver",
+  "Seattle",
+  "San Antonio",
+  "Quincy WA",
+  "Charlotte",
+  "Minneapolis"
+ ]
+}
