@@ -219,7 +219,7 @@ Neighbour distance <b id="dbEps"></b> km and a minimum of <b id="dbMin"></b> sit
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 // ---- set this to the noise video's link (YouTube, Vimeo, or a .mp4 / .webm file) to show it in the Noise zones tab
-const NOISE_VIDEO = '';
+const NOISE_VIDEO = 'https://youtu.be/_bP80DEAbuo?si=BDJxyYNfDIS9S0PF';
 
 const $ = s => document.querySelector(s)||(console.warn('missing element '+s),document.createElement('div')), fmt = n => Math.round(n).toLocaleString('en-US');
 const FUEL_LABEL = {GAS:'Natural gas',BTM:'On-site (BTM)',OTHF:'Other fuel',OFSL:'Other fossil'}, fuelLabel = k=>FUEL_LABEL[k]||(k[0]+k.slice(1).toLowerCase());
